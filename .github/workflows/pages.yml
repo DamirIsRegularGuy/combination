@@ -40,8 +40,8 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
-          host: all_os
-          target: wasm
+          host: linux
+          target: desktop
           arch: wasm_singlethread
           cache: true
 
