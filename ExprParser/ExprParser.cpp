@@ -256,22 +256,20 @@ double Rpn::evaluate(double x, double y) const {
             }
         }
     }
+#ifdef FE_DIVBYZERO   // not available in Emscripten (WebAssembly)
     if (float_point_exceptions == 0) {
         int excepts = (
             FE_DIVBYZERO | FE_INVALID
             // FE_UNDERFLOW | FE_OVERFLOW
         );
         int res = std::fetestexcept(excepts);
-        // std::cout << "fetestexcept(excepts) = "
-        //           << res << std::endl;
         if (res != 0) {
-            // std::cout << "Floating point exception"
-            //           << std::endl;
             std::feclearexcept(FE_ALL_EXCEPT);
             throw ParserException("Floating point exception");
         }
     }
-    return stack.back();    
+#endif
+    return stack.back();   
 }
 
 void Parser::init(const char* input) {
