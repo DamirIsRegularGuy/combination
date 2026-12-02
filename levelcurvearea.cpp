@@ -1,6 +1,18 @@
 #include "levelcurvearea.h"
 #include <cmath>
 #include <limits>
+#include <vector>
+
+// ---------------------------------------------------------------------------
+// Visualization / debug settings (change and rebuild)
+// ---------------------------------------------------------------------------
+// Cell size in pixels: 4 = smooth curve, 40..60 = clearly visible segments
+static const double CELL = 4.;
+// Draw outlines of the triangles that the curve crosses
+static const bool SHOW_TRIANGLES = false;
+// Draw the interpolated points (ends of segments) as red dots
+static const bool SHOW_POINTS = false;
+// ---------------------------------------------------------------------------
 
 LevelCurveArea::LevelCurveArea(QWidget* parent) :
     CoordWidget(parent),
@@ -33,7 +45,6 @@ double LevelCurveArea::value(double x, double y) const {
 }
 
 void LevelCurveArea::drawCurve(QPainter* painter) {
-    const double CELL = 4.;     // cell size in pixels
     int nx = int(std::ceil(width()/CELL));
     int ny = int(std::ceil(height()/CELL));
     if (nx < 1 || ny < 1)
@@ -49,7 +60,10 @@ void LevelCurveArea::drawCurve(QPainter* painter) {
         }
     }
 
-    QVector<QLineF> segments;
+    QVector<QLineF> segments;     // pieces of the level curve
+    QVector<QLineF> triEdges;     // outlines of crossed triangles (debug)
+    QVector<QPointF> points;      // segment endpoints (debug)
+
     for (int j = 0; j < ny; ++j) {
         for (int i = 0; i < nx; ++i) {
             // Cell corners: a(i,j) b(i+1,j) c(i+1,j+1) d(i,j+1)
@@ -92,13 +106,42 @@ void LevelCurveArea::drawCurve(QPainter* painter) {
                     P[ik].x + (P[in].x - P[ik].x)*tn,
                     P[ik].y + (P[in].y - P[ik].y)*tn
                 );
-                segments.push_back(QLineF(mapToPixels(a), mapToPixels(b)));
+                QPointF pa = mapToPixels(a);
+                QPointF pb = mapToPixels(b);
+                segments.push_back(QLineF(pa, pb));
+
+                if (SHOW_TRIANGLES) {
+                    QPointF q0 = mapToPixels(P[id[0]]);
+                    QPointF q1 = mapToPixels(P[id[1]]);
+                    QPointF q2 = mapToPixels(P[id[2]]);
+                    triEdges.push_back(QLineF(q0, q1));
+                    triEdges.push_back(QLineF(q1, q2));
+                    triEdges.push_back(QLineF(q2, q0));
+                }
+                if (SHOW_POINTS) {
+                    points.push_back(pa);
+                    points.push_back(pb);
+                }
             }
         }
     }
+
     painter->setRenderHint(QPainter::Antialiasing);
+
+    if (SHOW_TRIANGLES) {
+        painter->setPen(QPen(Qt::lightGray, 1));
+        painter->drawLines(triEdges);
+    }
+
     painter->setPen(QPen(Qt::blue, 2));
     painter->drawLines(segments);
+
+    if (SHOW_POINTS) {
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(Qt::red);
+        for (const QPointF& p : points)
+            painter->drawEllipse(p, 3., 3.);
+    }
 }
 
 void LevelCurveArea::paintEvent(QPaintEvent* /* event */) {
