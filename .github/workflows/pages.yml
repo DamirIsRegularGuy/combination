@@ -1,0 +1,79 @@
+name: Build (Qt WebAssembly) and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: 6.5.3
+  EMSDK_VERSION: 3.1.25     # the version Qt 6.5.x is built against
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Desktop Qt is needed as the "host" part of the cross-build
+      - name: Install Qt (host)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: gcc_64
+          cache: true
+
+      # Qt for WebAssembly (single thread => no COOP/COEP headers needed,
+      # so it works on GitHub Pages)
+      - name: Install Qt (WebAssembly)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: wasm
+          arch: wasm_singlethread
+          cache: true
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+
+      - name: Build
+        run: |
+          mkdir build && cd build
+          qmake ../Combined.pro CONFIG+=release
+          make -j"$(nproc)"
+
+      - name: Collect site
+        run: |
+          mkdir site
+          cp build/Combined.html site/index.html
+          cp build/Combined.js build/Combined.wasm build/qtloader.js site/
+          cp build/qtlogo.svg site/ 2>/dev/null || true
+          touch site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
