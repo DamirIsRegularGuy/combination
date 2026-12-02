@@ -3,16 +3,9 @@
 #include <limits>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// Visualization / debug settings (change and rebuild)
-// ---------------------------------------------------------------------------
-// Cell size in pixels: 4 = smooth curve, 40..60 = clearly visible segments
-static const double CELL = 4.;
-// Draw outlines of the triangles that the curve crosses
-static const bool SHOW_TRIANGLES = false;
-// Draw the interpolated points (ends of segments) as red dots
-static const bool SHOW_POINTS = false;
-// ---------------------------------------------------------------------------
+static const double CELL = 40.;
+static const bool SHOW_TRIANGLES = true;
+static const bool SHOW_POINTS = true;
 
 LevelCurveArea::LevelCurveArea(QWidget* parent) :
     CoordWidget(parent),
